@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c5fb8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sorteo Pádel">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Sorteo de Pádel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: barra de pasos arriba, una vista a la vez; las canchas de pádel son el centro visual. */
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --fg:#14201c; --muted:#5b6b65; --line:#d9e0dd;
+  --accent:#0d5fd6; --accent-fg:#ffffff; --ball:#c8e32b; --ball-fg:#1d2a00;
+  --court:#1c5fb8; --court-line:#f4f8ff; --danger:#c0392b;
+  --font-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1512; --surface:#18221e; --fg:#e9f0ed; --muted:#93a39c; --line:#2b3a34;
+  --accent:#5b9cff; --accent-fg:#06142b; --ball:#c8e32b; --ball-fg:#1d2a00;
+  --court:#1a54a3; --court-line:#e8f0ff; --danger:#ff7b6b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1512; --surface:#18221e; --fg:#e9f0ed; --muted:#93a39c; --line:#2b3a34;
+  --accent:#5b9cff; --accent-fg:#06142b; --ball:#c8e32b; --ball-fg:#1d2a00;
+  --court:#1a54a3; --court-line:#e8f0ff; --danger:#ff7b6b; color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}body{margin:0;min-height:100vh}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.45;
+  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.03em;margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:2.2rem;display:flex;align-items:center;gap:10px}
+h1 i{width:.7em;height:.7em;border-radius:50%;background:var(--ball);display:inline-block;box-shadow:inset -2px -2px 0 rgba(0,0,0,.12)}
+h2{font-size:1.5rem}h3{font-size:1.15rem}
+p{margin:0}.muted{color:var(--muted)}
+.tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:2px solid var(--line);padding-bottom:0}
+.tab{font:600 .95rem var(--font-body);background:none;border:0;color:var(--muted);padding:10px 14px;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tab:disabled{opacity:.4;cursor:not-allowed}
+button,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{font:600 1rem var(--font-body);border:0;border-radius:8px;padding:11px 18px;cursor:pointer;background:var(--accent);color:var(--accent-fg)}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--muted)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.small{padding:7px 12px;font-size:.9rem}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:space-between}
+input[type=text]{font-size:1rem;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-width:0}
+.grow{flex:1 1 200px}
+.photo-pick{display:flex;align-items:center;gap:10px;cursor:pointer}
+.photo-pick input{position:absolute;opacity:0;width:1px;height:1px}
+.photo-pick:focus-within .thumb{outline:3px solid var(--accent)}
+.thumb{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--bg);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.pcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.pcard img{width:84px;height:84px;border-radius:50%;object-fit:cover}
+.pcard input{width:100%;text-align:center;font-weight:600;padding:6px}
+.pcard .acts{display:flex;gap:6px}
+/* selección por foto */
+.pick{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;color:var(--fg);min-width:0}
+.pick img{width:92px;height:92px;border-radius:50%;object-fit:cover;transition:transform .15s}
+.pick span.n{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--bg))}
+.pick[aria-pressed="true"] img{transform:scale(1.04);box-shadow:0 0 0 4px var(--accent)}
+.pick .chk{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--ball);color:var(--ball-fg);font-weight:700;display:none;align-items:center;justify-content:center;font-size:.9rem}
+.pick[aria-pressed="true"] .chk{display:flex}
+.counter{font-family:var(--font-display);font-size:1.4rem;letter-spacing:.03em}
+.counter.ok{color:var(--accent)}
+/* duplas */
+.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.pair{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.pair .slots{display:flex;gap:10px}
+.slot{flex:1;border:2px solid transparent;border-radius:10px;background:var(--surface);padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:var(--fg);min-width:0}
+.slot img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.slot span{font-weight:600;font-size:.95rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.sel{border-color:var(--ball);box-shadow:0 0 0 3px color-mix(in srgb,var(--ball) 45%,transparent)}
+/* canchas */
+.courts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:18px}
+.courtbox{display:flex;flex-direction:column;gap:10px;min-width:0}
+.courtbox svg{width:100%;height:auto;display:block;border-radius:10px}
+.vs{display:flex;gap:10px;flex-wrap:wrap}
+.vs button{flex:1 1 180px;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--fg);font-size:.95rem}
+.vs button[aria-pressed="true"]{border-color:var(--ball);background:color-mix(in srgb,var(--ball) 22%,var(--bg))}
+.vs button small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
+.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+.note{font-size:.9rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <h1><i></i>Sorteo de Pádel</h1>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <main id="view"></main>
+</div>
+
+<script>
+(function(){
+var KEY='padel-sorteo-v1';
+var COLORS=['#e4572e','#17a398','#7b4fd6','#f0a202','#2e86ab','#c2185b','#558b2f','#6d4c41'];
+function initials(n){var p=n.trim().split(/\s+/);return ((p[0]||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase()}
+function avatar(name,seed){
+  var c=COLORS[(seed||0)%COLORS.length];
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="'+c+'"/><text x="50" y="50" dy=".35em" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="40" fill="#fff">'+initials(name).replace(/[<&]/g,'')+'</text></svg>';
+  return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg);
+}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function uid(){return 'p'+Math.random().toString(36).slice(2,9)}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+var state={tab:'master',players:[],selected:[],champ:{name:'',slots:null,groups:null,winners:{}},draft:{name:'',photo:null},swap:null};
+function load(){
+  try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players){state.players=s.players;state.selected=s.selected||[];state.champ=s.champ||state.champ;state.tab=s.tab||'master';return}}catch(e){}
+  ['Martín Rojas','Lucía Fernández','Diego Paz','Camila Soto','Nicolás Vera','Valentina Cruz','Mateo Luna','Sofía Ibarra','Tomás Quiroga','Julieta Ríos'].forEach(function(n,i){state.players.push({id:uid(),name:n,photo:null,seed:i})});
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({players:state.players,selected:state.selected,champ:state.champ,tab:state.tab}))}catch(e){}}
+function P(id){return state.players.find(function(p){return p.id===id})}
+function pic(p){return p.photo||avatar(p.name,p.seed||0)}
+
+/* ---------- navegación ---------- */
+function stage(){return state.champ.groups?3:state.champ.slots?2:1}
+function tabs(){
+  var t=[['master','1 · Jugadores',true],['pick','2 · Campeonato',state.players.length>0],['pairs','3 · Duplas',!!state.champ.slots],['fixture','4 · Fixture',!!state.champ.groups]];
+  document.getElementById('tabs').innerHTML=t.map(function(x){return '<button class="tab" role="tab" data-tab="'+x[0]+'" aria-selected="'+(state.tab===x[0])+'"'+(x[2]?'':' disabled')+'>'+x[1]+'</button>'}).join('');
+}
+function go(t){state.tab=t;state.swap=null;save();render()}
+
+/* ---------- vistas ---------- */
+function vMaster(){
+  var d=state.draft;
+  var h='<div class="panel"><h2>Maestro de jugadores</h2><p class="muted">Cargá cada jugador con su nombre y su foto. Después los elegís para cada campeonato. Los jugadores de ejemplo se pueden renombrar o borrar.</p>'+
+  '<div class="row"><label class="photo-pick"><input type="file" accept="image/*" id="newPhoto"><img class="thumb" id="newThumb" alt="Foto nueva" src="'+(d.photo||avatar(d.name||'?',state.players.length))+'"><span class="btn ghost small">Elegir foto</span></label>'+
+  '<input type="text" id="newName" class="grow" placeholder="Nombre del jugador" maxlength="40" value="'+esc(d.name)+'" aria-label="Nombre del jugador">'+
+  '<button class="btn" id="addP">Agregar</button></div></div>';
+  h+='<div class="panel" style="margin-top:16px"><div class="row end"><h3>'+state.players.length+' jugadores</h3></div>';
+  if(!state.players.length)h+='<div class="empty">Todavía no hay jugadores. Agregá el primero arriba.</div>';
+  else h+='<div class="grid">'+state.players.map(function(p){return '<div class="pcard"><label class="photo-pick" title="Cambiar foto"><input type="file" accept="image/*" data-photo="'+p.id+'"><img src="'+pic(p)+'" alt="Foto de '+esc(p.name)+'"></label><input type="text" data-name="'+p.id+'" value="'+esc(p.name)+'" maxlength="40" aria-label="Nombre"><div class="acts"><button class="btn danger small" data-del="'+p.id+'">Quitar</button></div></div>'}).join('')+'</div>';
+  return h+'</div>';
+}
+function vPick(){
+  var n=state.selected.length,ok=(n===4||n===8);
+  var h='<div class="panel"><h2>Participantes del campeonato</h2><p class="muted">Tocá la foto de cada jugador para sumarlo. Se juega con 4 u 8 participantes.</p>'+
+  '<div class="row"><input type="text" id="champName" class="grow" placeholder="Nombre del campeonato (opcional)" maxlength="50" value="'+esc(state.champ.name)+'" aria-label="Nombre del campeonato"><span class="counter'+(ok?' ok':'')+'" id="counter">'+n+' elegidos'+(ok?' ✓':'')+'</span></div>'+
+  '<div class="grid">'+state.players.map(function(p){var on=state.selected.indexOf(p.id)>-1;return '<button class="pick" data-pick="'+p.id+'" aria-pressed="'+on+'"><span class="chk">✓</span><img src="'+pic(p)+'" alt=""><span class="n">'+esc(p.name)+'</span></button>'}).join('')+'</div>'+
+  '<div class="row end"><span class="note" id="pickHint">'+(ok?'Listo: ahora armamos las duplas.':(n<4?'Elegí '+(4-n)+' más para llegar a 4.':n<8?'Con '+n+' no alcanza: elegí '+(8-n)+' más para 8, o quitá '+(n-4)+' para jugar de a 4.':'Máximo 8 participantes: quitá '+(n-8)+'.'))+'</span><button class="btn" id="toPairs"'+(ok?'':' disabled')+'>Armar duplas al azar →</button></div></div>';
+  return h;
+}
+function vPairs(){
+  var s=state.champ.slots;
+  var h='<div class="panel"><h2>Duplas</h2><p class="muted">Se armaron al azar. Si querés cambiar algo, tocá un jugador y luego otro para intercambiarlos.</p><div class="pairs">';
+  for(var i=0;i<s.length;i+=2){
+    h+='<div class="pair"><h3>Dupla '+(i/2+1)+'</h3><div class="slots">'+[s[i],s[i+1]].map(function(id,k){var p=P(id);return '<button class="slot'+(state.swap===i+k?' sel':'')+'" data-slot="'+(i+k)+'"><img src="'+pic(p)+'" alt=""><span>'+esc(p.name)+'</span></button>'}).join('')+'</div></div>';
+  }
+  h+='</div><div class="row end"><button class="btn ghost" id="reshuffle">Sortear duplas de nuevo</button><button class="btn" id="toFixture">Armar grupos y fixture →</button></div></div>';
+  return h;
+}
+
+/* ---------- cancha ---------- */
+var uidN=0;
+function court(L,R,labelL,labelR){
+  var X=40,Y=36,W=400,H=200,defs='',body='';
+  function player(p,x,y){
+    if(!p)return '<circle cx="'+x+'" cy="'+y+'" r="25" fill="none" stroke="#f4f8ff" stroke-width="2" stroke-dasharray="5 4" opacity=".7"/>';
+    var id='cl'+(++uidN);
+    defs+='<clipPath id="'+id+'"><circle cx="'+x+'" cy="'+y+'" r="25"/></clipPath>';
+    return '<circle cx="'+x+'" cy="'+(y+2)+'" r="27" fill="rgba(0,0,0,.25)"/><image href="'+pic(p)+'" x="'+(x-25)+'" y="'+(y-25)+'" width="50" height="50" preserveAspectRatio="xMidYMid slice" clip-path="url(#'+id+')"/><circle cx="'+x+'" cy="'+y+'" r="25" fill="none" stroke="#fff" stroke-width="3"/>'+
+      '<text x="'+x+'" y="'+(y+42)+'" text-anchor="middle" font-family="Barlow,Arial,sans-serif" font-weight="600" font-size="13" fill="#fff" stroke="rgba(0,20,60,.8)" stroke-width="3" paint-order="stroke">'+esc(p.name.split(' ')[0])+'</text>';
+  }
+  var lines='<g stroke="var(--court-line)" stroke-width="2.5" fill="none">'+
+    '<rect x="'+X+'" y="'+Y+'" width="'+W+'" height="'+H+'"/>'+
+    '<line x1="'+(X+W/2-139+80)+'" y1="'+Y+'" x2="'+(X+W/2-139+80)+'" y2="'+(Y+H)+'"/>'+  // línea de saque izq
+    '<line x1="'+(X+W/2+59)+'" y1="'+Y+'" x2="'+(X+W/2+59)+'" y2="'+(Y+H)+'"/>'+        // línea de saque der
+    '<line x1="'+(X+W/2-61)+'" y1="'+(Y+H/2)+'" x2="'+(X+W/2+59)+'" y2="'+(Y+H/2)+'"/>'+   // línea central
+    '</g>';
+  // posiciones: línea de saque a 6,95 m de la red (20 px/m)
+  lines='<g stroke="var(--court-line)" stroke-width="2.5" fill="none"><rect x="'+X+'" y="'+Y+'" width="'+W+'" height="'+H+'"/>'+
+    '<line x1="'+(X+W/2-139)+'" y1="'+Y+'" x2="'+(X+W/2-139)+'" y2="'+(Y+H)+'"/>'+
+    '<line x1="'+(X+W/2+139)+'" y1="'+Y+'" x2="'+(X+W/2+139)+'" y2="'+(Y+H)+'"/>'+
+    '<line x1="'+(X+W/2-139)+'" y1="'+(Y+H/2)+'" x2="'+(X+W/2+139)+'" y2="'+(Y+H/2)+'"/></g>';
+  var net='<line x1="'+(X+W/2)+'" y1="'+(Y-10)+'" x2="'+(X+W/2)+'" y2="'+(Y+H+10)+'" stroke="#fff" stroke-width="4" stroke-dasharray="3 3"/><circle cx="'+(X+W/2)+'" cy="'+(Y-10)+'" r="4" fill="#fff"/><circle cx="'+(X+W/2)+'" cy="'+(Y+H+10)+'" r="4" fill="#fff"/>';
+  var lx=X+105,rx=X+W-105;
+  body=player(L&&L[0],lx,Y+52)+player(L&&L[1],lx+22,Y+150)+player(R&&R[0],rx,Y+52)+player(R&&R[1],rx-22,Y+150);
+  var lab='<text x="'+(X+W/4)+'" y="'+(Y+H+34)+'" text-anchor="middle" font-family="Barlow Condensed,Arial,sans-serif" font-weight="700" font-size="16" letter-spacing="1" fill="var(--fg)">'+esc(labelL)+'</text>'+
+          '<text x="'+(X+3*W/4)+'" y="'+(Y+H+34)+'" text-anchor="middle" font-family="Barlow Condensed,Arial,sans-serif" font-weight="700" font-size="16" letter-spacing="1" fill="var(--fg)">'+esc(labelR)+'</text>';
+  return '<svg viewBox="0 0 480 300" role="img" aria-label="Cancha de pádel: '+esc(labelL)+' contra '+esc(labelR)+'"><defs>'+defs+'</defs>'+
+    '<rect x="'+(X-14)+'" y="'+(Y-14)+'" width="'+(W+28)+'" height="'+(H+28)+'" rx="6" fill="var(--court)" opacity=".35"/>'+
+    '<rect x="'+X+'" y="'+Y+'" width="'+W+'" height="'+H+'" fill="var(--court)"/>'+lines+net+body+lab+'</svg>';
+}
+function dupla(i){var s=state.champ.slots;return [P(s[2*i]),P(s[2*i+1])]}
+function dname(i){return 'Dupla '+(i+1)}
+function pnames(i){var d=dupla(i);return d[0].name+' y '+d[1].name}
+function matchBox(key,title,a,b){
+  // a,b: dupla index or null
+  var w=state.champ.winners[key];
+  var h='<div class="courtbox panel"><h3>'+esc(title)+'</h3>'+court(a!=null?dupla(a):null,b!=null?dupla(b):null,a!=null?dname(a):'Por definir',b!=null?dname(b):'Por definir');
+  if(a!=null&&b!=null)h+='<div class="vs">'+[a,b].map(function(x){return '<button data-win="'+key+':'+x+'" aria-pressed="'+(w===x)+'"><small>'+(w===x?'Ganó':'Marcar ganadora')+'</small>'+esc(dname(x)+' · '+pnames(x))+'</button>'}).join('')+'</div>';
+  return h+'</div>';
+}
+function vFixture(){
+  var c=state.champ,g=c.groups,h='';
+  h+='<div class="panel"><div class="row end"><div><h2>'+esc(c.name||'Fixture')+'</h2><p class="muted">'+(g.length===1?'4 jugadores: una cancha, un partido.':'8 jugadores: dos grupos de 2 duplas, cada grupo juega en su cancha. Las ganadoras juegan la final.')+'</p></div>'+
+    '<div class="row"><button class="btn ghost" id="regroup">'+(g.length===1?'Sortear lados':'Sortear grupos de nuevo')+'</button><button class="btn ghost" id="newChamp">Nuevo campeonato</button></div></div></div>';
+  h+='<div class="courts" style="margin-top:16px">';
+  if(g.length===1){h+=matchBox('A','Cancha única · Grupo A',g[0][0],g[0][1])}
+  else{h+=matchBox('A','Cancha 1 · Grupo A',g[0][0],g[0][1])+matchBox('B','Cancha 2 · Grupo B',g[1][0],g[1][1])}
+  h+='</div>';
+  if(g.length===2){
+    var wa=c.winners.A,wb=c.winners.B;
+    h+='<div class="courts" style="margin-top:16px">'+matchBox('F','Final · Cancha 1',wa!=null?wa:null,wb!=null?wb:null)+'</div>';
+    if(wa==null||wb==null)h+='<p class="note" style="margin-top:8px">Marcá la dupla ganadora de cada grupo para armar la final.</p>';
+  }
+  var f=c.winners[g.length===1?'A':'F'];
+  if(f!=null)h+='<div class="panel" style="margin-top:16px"><h2>Campeones</h2><p style="font-size:1.2rem;font-weight:600">'+esc(dname(f)+': '+pnames(f))+'</p></div>';
+  return h;
+}
+
+/* ---------- lógica ---------- */
+function makePairs(){state.champ.slots=shuffle(state.selected);state.champ.groups=null;state.champ.winners={};state.swap=null}
+function makeGroups(){
+  var n=state.champ.slots.length/2,idx=shuffle([...Array(n).keys()]);
+  state.champ.groups=n===2?[[idx[0],idx[1]]]:[[idx[0],idx[1]],[idx[2],idx[3]]];
+  state.champ.winners={};
+}
+function fixPhoto(file,cb){
+  var fr=new FileReader();
+  fr.onload=function(){var im=new Image();im.onload=function(){
+    var s=192,c=document.createElement('canvas');c.width=c.height=s;var m=Math.min(im.width,im.height);
+    c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,s,s);cb(c.toDataURL('image/jpeg',.82))};im.src=fr.result};
+  fr.readAsDataURL(file);
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('button');if(!t)return;
+  if(t.dataset.tab){go(t.dataset.tab);return}
+  if(t.id==='addP'){var nm=state.draft.name.trim();if(!nm){document.getElementById('newName').focus();return}
+    state.players.push({id:uid(),name:nm,photo:state.draft.photo,seed:state.players.length});state.draft={name:'',photo:null};save();render();return}
+  if(t.dataset.del){var id=t.dataset.del;state.players=state.players.filter(function(p){return p.id!==id});state.selected=state.selected.filter(function(x){return x!==id});state.champ.slots=null;state.champ.groups=null;save();render();return}
+  if(t.dataset.pick){var i=state.selected.indexOf(t.dataset.pick);if(i>-1)state.selected.splice(i,1);else state.selected.push(t.dataset.pick);state.champ.slots=null;state.champ.groups=null;save();render();return}
+  if(t.id==='toPairs'){makePairs();state.tab='pairs';save();render();return}
+  if(t.id==='reshuffle'){makePairs();save();render();return}
+  if(t.dataset.slot){var k=+t.dataset.slot;if(state.swap==null)state.swap=k;else{var s=state.champ.slots,a=state.swap;var tmp=s[a];s[a]=s[k];s[k]=tmp;state.swap=null;state.champ.groups=null;state.champ.winners={}}save();render();return}
+  if(t.id==='toFixture'){makeGroups();state.tab='fixture';save();render();return}
+  if(t.id==='regroup'){makeGroups();save();render();return}
+  if(t.id==='newChamp'){state.champ={name:'',slots:null,groups:null,winners:{}};state.selected=[];state.tab='pick';save();render();return}
+  if(t.dataset.win){var p=t.dataset.win.split(':'),key=p[0],v=+p[1],w=state.champ.winners;
+    if(w[key]===v)delete w[key];else w[key]=v;
+    if(key!=='F'){delete w.F}
+    save();render();return}
+});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.id==='newName'){state.draft.name=t.value;var im=document.getElementById('newThumb');if(im&&!state.draft.photo)im.src=avatar(t.value||'?',state.players.length)}
+  else if(t.id==='champName'){state.champ.name=t.value;save()}
+  else if(t.dataset&&t.dataset.name){var p=P(t.dataset.name);if(p){p.name=t.value||p.name;save()}}
+});
+document.addEventListener('change',function(e){
+  var t=e.target;if(t.type!=='file'||!t.files[0])return;
+  fixPhoto(t.files[0],function(url){
+    if(t.id==='newPhoto'){state.draft.photo=url;document.getElementById('newThumb').src=url}
+    else if(t.dataset.photo){P(t.dataset.photo).photo=url;save();render()}
+  });
+});
+
+function render(){
+  tabs();
+  var v=document.getElementById('view'),t=state.tab;
+  if(t==='pairs'&&!state.champ.slots)t='pick';
+  if(t==='fixture'&&!state.champ.groups)t=state.champ.slots?'pairs':'pick';
+  state.tab=t;
+  v.innerHTML=t==='master'?vMaster():t==='pick'?vPick():t==='pairs'?vPairs():vFixture();
+}
+load();render();
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+</body>
+</html>
